@@ -26,6 +26,7 @@ import '../../utils/token_estimator.dart';
 import '../usage/usage_meter.dart';
 import '../usage/usage_recorder.dart';
 import '../../utils/multimodal_input_utils.dart';
+import '../../utils/provider_url.dart';
 import 'generation/text_generation_result.dart';
 import 'generation/tool_loop_runner.dart';
 import 'stream/stream_chunk.dart';
@@ -468,7 +469,9 @@ class ChatApiService {
             ? messages
             : RequestHistoryContext.identify(messages),
         keepInteractionsDetails:
-            kind == ProviderKind.google && config.usesGoogleInteractions,
+            kind == ProviderKind.google &&
+            config.usesGoogleInteractions &&
+            !isGoogleVertexClaudeModel(config, apiModelId(config, modelId)),
       );
       final spec = _stripSpecForRequest(
         spec: ModelSpecResolver.instance.spec(config, modelId),
@@ -824,33 +827,16 @@ class ChatApiService {
         );
       } else if (kind == ProviderKind.google) {
         final isVertex = config.vertexAI == true;
-        final isVertexClaude =
-            isVertex && modelId.toLowerCase().startsWith('claude-');
+        final isVertexClaude = isGoogleVertexClaudeModel(
+          config,
+          apiModelId(config, modelId),
+        );
         if (isVertexClaude) {
           yield* sendGoogleVertexClaudeStream(
             client: client,
             config: config,
             modelId: modelId,
             messages: messages,
-            userImagePaths: userImagePaths,
-            reasoning: reasoning,
-            temperature: temperature,
-            topP: topP,
-            maxTokens: maxTokens,
-            tools: tools,
-            onToolCall: onToolCall,
-            extraHeaders: extraHeaders,
-            extraBody: extraBody,
-            stream: stream,
-            skipImageParsing: skipImageParsing,
-            retryRound: retryRound,
-          );
-        } else if (isVertex) {
-          yield* sendGoogleVertexStream(
-            client,
-            config,
-            modelId,
-            messages,
             userImagePaths: userImagePaths,
             reasoning: reasoning,
             temperature: temperature,
@@ -881,6 +867,25 @@ class ChatApiService {
             extraBody: extraBody,
             stream: stream,
             builtInSearchOnly: builtInSearchOnly,
+            skipImageParsing: skipImageParsing,
+            retryRound: retryRound,
+          );
+        } else if (isVertex) {
+          yield* sendGoogleVertexStream(
+            client,
+            config,
+            modelId,
+            messages,
+            userImagePaths: userImagePaths,
+            reasoning: reasoning,
+            temperature: temperature,
+            topP: topP,
+            maxTokens: maxTokens,
+            tools: tools,
+            onToolCall: onToolCall,
+            extraHeaders: extraHeaders,
+            extraBody: extraBody,
+            stream: stream,
             skipImageParsing: skipImageParsing,
             retryRound: retryRound,
           );

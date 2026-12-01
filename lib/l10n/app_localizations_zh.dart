@@ -4302,6 +4302,10 @@ class AppLocalizationsZh extends AppLocalizations {
       'Interactions API (/interactions)';
 
   @override
+  String get providerDetailPageInteractionsVertexHelp =>
+      '使用 Vertex AI 时，请填写项目 ID 和服务账号 JSON，并将位置设为 global、us 或 eu。';
+
+  @override
   String get providerDetailPagePromptCacheKeyTitle => '发送会话缓存键';
 
   @override
@@ -22963,6 +22967,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
   @override
   String get providerDetailPageInteractionsApiTitle =>
       'Interactions API (/interactions)';
+
+  @override
+  String get providerDetailPageInteractionsVertexHelp =>
+      '使用 Vertex AI 时，请填写项目 ID 和服务账号 JSON，并将位置设为 global、us 或 eu。';
 
   @override
   String get providerDetailPagePromptCacheKeyTitle => '发送会话缓存键';
@@ -41636,6 +41644,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   @override
   String get providerDetailPageInteractionsApiTitle =>
       'Interactions API (/interactions)';
+
+  @override
+  String get providerDetailPageInteractionsVertexHelp =>
+      '使用 Vertex AI 時，請填寫專案 ID 和服務帳戶 JSON，並將位置設為 global、us 或 eu。';
 
   @override
   String get providerDetailPagePromptCacheKeyTitle => '傳送對話快取鍵';

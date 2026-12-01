@@ -3238,29 +3238,44 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                                   }(),
                                 ),
                               const SizedBox(height: 4),
-                              if (kindNow == ProviderKind.google &&
-                                  !vertexNow) ...[
+                              if (kindNow == ProviderKind.google) ...[
                                 row(
                                   l10n.providerDetailPageInteractionsApiTitle,
-                                  Align(
-                                    alignment: Alignment.centerRight,
-                                    child: IosSwitch(
-                                      value: cfgNow.useInteractionsApi,
-                                      semanticLabel: l10n
-                                          .providerDetailPageInteractionsApiTitle,
-                                      onChanged: (value) async {
-                                        final old = spWatch.getProviderConfig(
-                                          widget.providerKey,
-                                          defaultName: widget.displayName,
-                                        );
-                                        await spWatch.setProviderConfig(
-                                          widget.providerKey,
-                                          old.copyWith(
-                                            useInteractionsApi: value,
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      if (vertexNow)
+                                        Tooltip(
+                                          message: l10n
+                                              .providerDetailPageInteractionsVertexHelp,
+                                          child: const Icon(
+                                            LucideIcons.circleHelp,
+                                            size: 16,
                                           ),
-                                        );
-                                      },
-                                    ),
+                                        ),
+                                      IosSwitch(
+                                        value: cfgNow.usesGoogleInteractions,
+                                        semanticLabel: l10n
+                                            .providerDetailPageInteractionsApiTitle,
+                                        onChanged:
+                                            cfgNow.supportsGoogleInteractions
+                                            ? (value) async {
+                                                final old = spWatch
+                                                    .getProviderConfig(
+                                                      widget.providerKey,
+                                                      defaultName:
+                                                          widget.displayName,
+                                                    );
+                                                await spWatch.setProviderConfig(
+                                                  widget.providerKey,
+                                                  old.copyWith(
+                                                    useInteractionsApi: value,
+                                                  ),
+                                                );
+                                              }
+                                            : null,
+                                      ),
+                                    ],
                                   ),
                                 ),
                                 const SizedBox(height: 4),

@@ -7498,7 +7498,13 @@ class ProviderConfig {
   final String? chatPath; // openai only
   final bool? useResponseApi; // openai only
   final bool useInteractionsApi;
-  bool get usesGoogleInteractions => useInteractionsApi && vertexAI != true;
+  bool get supportsGoogleInteractions =>
+      vertexAI != true ||
+      (const {'global', 'us', 'eu'}.contains(location?.trim().toLowerCase()) &&
+          projectId?.trim().isNotEmpty == true &&
+          serviceAccountJson?.trim().isNotEmpty == true);
+  bool get usesGoogleInteractions =>
+      useInteractionsApi && supportsGoogleInteractions;
   final bool promptCacheKeyEnabled; // openai only
   // Statistics: what this provider bills against the model's list price, and
   // what one unit of its credit cost, in the currency it was paid in.

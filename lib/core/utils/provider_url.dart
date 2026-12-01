@@ -118,17 +118,32 @@ String resolveRequestUrl(
     case ProviderKind.claude:
       return '$base/messages';
     case ProviderKind.google:
-      if (c.usesGoogleInteractions) {
-        final uri = Uri.parse(c.baseUrl);
-        final path = uri.path.replaceFirst(RegExp(r'/+$'), '');
-        return uri.replace(path: '$path/interactions').toString();
-      }
       final model = modelId == null ? '{模型}' : googleRequestModelId(c, modelId);
-      if (c.vertexAI == true && model.toLowerCase().startsWith('claude-')) {
+      if (isGoogleVertexClaudeModel(c, model)) {
         final location = (c.location ?? 'us-central1').trim();
         final project = (c.projectId ?? '').trim();
         final endpoint = stream ? 'streamRawPredict' : 'rawPredict';
         return '${providerVertexOrigin(c, location)}/v1/projects/$project/locations/$location/publishers/anthropic/models/$model:$endpoint';
+      }
+      if (c.usesGoogleInteractions) {
+        if (c.vertexAI == true) {
+          final location = c.location!.trim().toLowerCase();
+          return Uri(
+            scheme: 'https',
+            host: _vertexHost(location),
+            pathSegments: [
+              'v1',
+              'projects',
+              c.projectId!.trim(),
+              'locations',
+              location,
+              'interactions',
+            ],
+          ).toString();
+        }
+        final uri = Uri.parse(c.baseUrl);
+        final path = uri.path.replaceFirst(RegExp(r'/+$'), '');
+        return uri.replace(path: '$path/interactions').toString();
       }
       final endpoint = stream ? 'streamGenerateContent' : 'generateContent';
       if (c.vertexAI == true &&
@@ -152,6 +167,19 @@ String googleRequestModelId(ProviderConfig config, String model) {
       : name;
 }
 
+bool isGoogleVertexClaudeModel(ProviderConfig config, String upstreamModelId) =>
+    config.vertexAI == true &&
+    googleRequestModelId(
+      config,
+      upstreamModelId,
+    ).toLowerCase().startsWith('claude-');
+
+String _vertexHost(String location) => switch (location) {
+  'global' => 'aiplatform.googleapis.com',
+  'us' || 'eu' => 'aiplatform.$location.rep.googleapis.com',
+  _ => '$location-aiplatform.googleapis.com',
+};
+
 String providerVertexOrigin(ProviderConfig config, String loc) {
   final raw = config.baseUrl.trim();
   final host = (Uri.tryParse(raw)?.host ?? '').toLowerCase();
@@ -163,13 +191,7 @@ String providerVertexOrigin(ProviderConfig config, String loc) {
       host.endsWith('-aiplatform.googleapis.com') ||
       RegExp(r'^aiplatform\.[a-z]+\.rep\.googleapis\.com$').hasMatch(host);
   if (official) {
-    final l = loc.toLowerCase();
-    final regional = switch (l) {
-      'global' => 'aiplatform.googleapis.com',
-      'us' || 'eu' => 'aiplatform.$l.rep.googleapis.com',
-      _ => '$l-aiplatform.googleapis.com',
-    };
-    return 'https://$regional';
+    return 'https://${_vertexHost(loc.toLowerCase())}';
   }
   return raw.endsWith('/') ? raw.substring(0, raw.length - 1) : raw;
 }

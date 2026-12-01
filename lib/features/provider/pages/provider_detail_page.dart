@@ -509,6 +509,20 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
     AppLocalizations l10n,
   ) {
     final sp = context.watch<SettingsProvider>();
+    final savedConfig = sp.getProviderConfig(
+      widget.keyName,
+      defaultName: widget.displayName,
+    );
+    final interactionsSwitch = IosSwitch(
+      value: _useInteractions && savedConfig.supportsGoogleInteractions,
+      semanticLabel: l10n.providerDetailPageInteractionsApiTitle,
+      onChanged: savedConfig.supportsGoogleInteractions
+          ? (value) {
+              setState(() => _useInteractions = value);
+              _save();
+            }
+          : null,
+    );
     final gid = sp.groupIdForProvider(widget.keyName);
     final groupName = gid == null
         ? l10n.providerGroupsOther
@@ -858,19 +872,20 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                   },
                 ),
               ),
-            if (_kind == ProviderKind.google && !_vertexAI)
-              _iosRow(
-                context,
-                label: l10n.providerDetailPageInteractionsApiTitle,
-                trailing: IosSwitch(
-                  value: _useInteractions,
-                  semanticLabel: l10n.providerDetailPageInteractionsApiTitle,
-                  onChanged: (value) {
-                    setState(() => _useInteractions = value);
-                    _save();
-                  },
+            if (_kind == ProviderKind.google)
+              if (_vertexAI)
+                _iosRowWithHelp(
+                  context,
+                  label: l10n.providerDetailPageInteractionsApiTitle,
+                  helpText: l10n.providerDetailPageInteractionsVertexHelp,
+                  trailing: interactionsSwitch,
+                )
+              else
+                _iosRow(
+                  context,
+                  label: l10n.providerDetailPageInteractionsApiTitle,
+                  trailing: interactionsSwitch,
                 ),
-              ),
             if (_isAihubmix)
               _iosRowWithHelp(
                 context,
@@ -1017,14 +1032,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
               context,
               label: l10n.providerDetailPageProjectIdLabel,
               controller: _projectCtrl,
-              helperRich: ProviderRequestUrlPreview(
-                config: _cfg.copyWith(
-                  providerType: _kind,
-                  vertexAI: true,
-                  location: _locationCtrl.text,
-                  projectId: _projectCtrl.text,
-                ),
-              ),
+              helperRich: ProviderRequestUrlPreview(config: savedConfig),
               hint: 'my-project-id',
               onChanged: (_) => _save(),
             ),

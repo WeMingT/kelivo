@@ -9,7 +9,8 @@ import 'settings_provider.dart';
 import '../services/network/provider_http_client.dart';
 import '../services/api_key_manager.dart';
 import '../services/api/provider_request_headers.dart';
-import '../services/api/chat_api_helpers.dart' show throwIfInBandStreamError;
+import '../services/api/chat_api_helpers.dart'
+    show apiModelId, throwIfInBandStreamError;
 import '../services/api/stream/sse_framing.dart';
 import '../services/model_override_payload_parser.dart';
 import '../services/custom_request_merger.dart';
@@ -398,6 +399,14 @@ class ProviderManager {
       return EmbeddingApiService.requestUrl(cfg, modelId).toString();
     }
     cfg = cfg.forModelProtocol(modelId);
+    if (ProviderConfig.classify(cfg.id, explicitType: cfg.providerType) ==
+        ProviderKind.google) {
+      return resolveRequestUrl(
+        cfg,
+        modelId: apiModelId(cfg, modelId),
+        stream: useStream,
+      );
+    }
     final ov = _modelOverride(cfg, modelId);
     final upstream = (ov['apiModelId'] ?? ov['api_model_id'])
         ?.toString()
@@ -587,31 +596,19 @@ class ProviderManager {
         }
         return;
       } else if (kind == ProviderKind.google) {
-        if (cfg.usesGoogleInteractions) {
+        final upstreamId = apiModelId(cfg, modelId);
+        final isVertexClaude = isGoogleVertexClaudeModel(cfg, upstreamId);
+        if (cfg.usesGoogleInteractions && !isVertexClaude) {
           await sendGoogleInteractionsStream(client, cfg, modelId, const [
             {'role': 'user', 'content': 'hello'},
           ], stream: useStream).drain<void>();
           return;
         }
-        // Generative Language API (default) or Vertex AI when vertexAI == true
-        final ov = _modelOverride(cfg, modelId);
-        // Resolve upstream/api model id for this logical key when present.
-        String upstreamId = modelId;
-        try {
-          final raw = (ov['apiModelId'] ?? ov['api_model_id'])
-              ?.toString()
-              .trim();
-          if (raw != null && raw.isNotEmpty) upstreamId = raw;
-        } catch (_) {}
-
         final url = resolveRequestUrl(
           cfg,
           modelId: upstreamId,
           stream: useStream,
         );
-        final isVertexClaude =
-            cfg.vertexAI == true &&
-            upstreamId.toLowerCase().startsWith('claude-');
         final wantsImageOutput = ModelSpecResolver.instance
             .spec(cfg, modelId)
             .output

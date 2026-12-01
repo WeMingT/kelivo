@@ -4480,6 +4480,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Interactions API (/interactions)';
 
   @override
+  String get providerDetailPageInteractionsVertexHelp =>
+      'For Vertex AI, provide a project ID and service account JSON, and set Location to global, us, or eu.';
+
+  @override
   String get providerDetailPagePromptCacheKeyTitle =>
       'Send Conversation Cache Key';
 

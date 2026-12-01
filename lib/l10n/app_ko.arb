@@ -1337,6 +1337,7 @@
   "providerDetailPageApiPathLabel": "API 경로",
   "providerDetailPageResponseApiTitle": "Response API (/responses)",
   "providerDetailPageInteractionsApiTitle": "Interactions API (/interactions)",
+  "providerDetailPageInteractionsVertexHelp": "Vertex AI를 사용할 때는 프로젝트 ID와 서비스 계정 JSON을 입력하고 위치를 global, us 또는 eu로 설정하세요.",
   "providerDetailPagePromptCacheKeyTitle": "대화 캐시 키 전송",
   "providerDetailPagePromptCacheKeyHelp": "OpenAI 호환 요청에 대화별로 안정적인 prompt_cache_key를 추가합니다. 공급자가 지원하는 경우에만 활성화하세요. 사용자 지정 Body 값이 우선하며, 캐시 적중은 보장되지 않습니다.",
   "providerDetailPageAihubmixAppCodeLabel": "APP-Code (10% 할인)",

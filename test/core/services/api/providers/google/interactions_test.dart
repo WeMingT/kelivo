@@ -3,7 +3,10 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:jose/jose.dart';
+import 'package:pointycastle/asn1.dart';
 
+import 'package:Kelivo/core/providers/model_provider.dart';
 import 'package:Kelivo/core/providers/settings_provider.dart';
 import 'package:Kelivo/core/services/api/providers/google_interactions.dart';
 import 'package:Kelivo/core/services/api/stream/stream_chunk.dart';
@@ -24,10 +27,41 @@ final _provider = ProviderConfig(
 
 const _question = {'role': 'user', 'content': 'What is the temperature?'};
 
+final _vertex = _provider.copyWith(
+  vertexAI: true,
+  projectId: 'demo-project',
+  location: 'global',
+  serviceAccountJson: '{}',
+);
+
+String _testRsaPem() {
+  final jwk = JsonWebKey.generate('RS256').toJson();
+  BigInt integer(String name) => base64Url
+      .decode(base64Url.normalize(jwk[name] as String))
+      .fold(BigInt.zero, (value, byte) => (value << 8) | BigInt.from(byte));
+  final primeP = integer('p');
+  final primeQ = integer('q');
+  final privateExponent = integer('d');
+  final der = ASN1Sequence(
+    elements: [
+      ASN1Integer(BigInt.zero),
+      ASN1Integer(integer('n')),
+      ASN1Integer(integer('e')),
+      ASN1Integer(privateExponent),
+      ASN1Integer(primeP),
+      ASN1Integer(primeQ),
+      ASN1Integer(privateExponent % (primeP - BigInt.one)),
+      ASN1Integer(privateExponent % (primeQ - BigInt.one)),
+      ASN1Integer(primeQ.modInverse(primeP)),
+    ],
+  ).encode();
+  return '-----BEGIN RSA PRIVATE KEY-----\n${base64Encode(der)}\n-----END RSA PRIVATE KEY-----';
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('provider protocol is opt-in and never overrides Vertex', () {
+  test('provider protocol is opt-in', () {
     expect(
       ProviderConfig.fromJson(_provider.toJson()).usesGoogleInteractions,
       isTrue,
@@ -47,16 +81,129 @@ void main() {
       'https://example.test/proxy/v1beta/interactions',
     );
     expect(
-      resolveRequestUrl(_provider.copyWith(vertexAI: true), modelId: _model),
-      endsWith(':streamGenerateContent'),
-    );
-    expect(
       normalizeBaseUrl(
         'example.test/v1beta/interactions',
         ProviderKind.google,
       ).value,
       'https://example.test/v1beta',
     );
+  });
+
+  test('Vertex Interactions uses official global and multi-region URLs', () {
+    for (final location in ['global', 'us', 'eu']) {
+      final config = _vertex.copyWith(location: location);
+      final host = location == 'global'
+          ? 'aiplatform.googleapis.com'
+          : 'aiplatform.$location.rep.googleapis.com';
+      final expected =
+          'https://$host/v1/projects/demo-project/locations/$location/interactions';
+      expect(config.usesGoogleInteractions, isTrue);
+      expect(resolveRequestUrl(config), expected);
+      expect(ProviderManager.connectionTestUrl(config, _model), expected);
+    }
+  });
+
+  test('ineligible Vertex settings keep GenerateContent', () {
+    for (final config in [
+      _vertex.copyWith(location: 'us-central1'),
+      _vertex.copyWith(projectId: ' '),
+      _vertex.copyWith(serviceAccountJson: ' '),
+      _vertex.copyWith(useInteractionsApi: false),
+    ]) {
+      expect(config.usesGoogleInteractions, isFalse);
+      expect(
+        resolveRequestUrl(config, modelId: _model),
+        endsWith('/models/$_model:streamGenerateContent'),
+      );
+    }
+  });
+
+  test('Vertex Claude alias still uses RawPredict', () {
+    final config = _vertex.copyWith(
+      baseUrl: 'https://aiplatform.googleapis.com',
+      modelOverrides: {
+        'claude-alias': {'apiModelId': 'claude-sonnet-4'},
+      },
+    );
+    expect(
+      ProviderManager.connectionTestUrl(config, 'claude-alias'),
+      'https://aiplatform.googleapis.com/v1/projects/demo-project/locations/global/publishers/anthropic/models/claude-sonnet-4:rawPredict',
+    );
+  });
+
+  test('Vertex Interactions exchanges a service account JWT for OAuth', () async {
+    const tokenUrl = 'https://oauth2.googleapis.com/token';
+    final config = _vertex.copyWith(
+      location: 'eu',
+      serviceAccountJson: jsonEncode({
+        'client_email': 'vertex-interactions@example.test',
+        'private_key': _testRsaPem(),
+        'token_uri': tokenUrl,
+      }),
+      modelOverrides: {
+        'gemini-alias': {'apiModelId': 'publishers/google/models/$_model'},
+      },
+    );
+    final oauth = MockClient((request) async {
+      expect(request.url.toString(), tokenUrl);
+      final assertion = request.bodyFields['assertion']!.split('.');
+      final payload = utf8.decode(
+        base64Url.decode(base64Url.normalize(assertion[1])),
+      );
+      expect(
+        jsonDecode(payload),
+        containsPair('scope', 'https://www.googleapis.com/auth/cloud-platform'),
+      );
+      return http.Response(
+        '{"access_token":"mock-token","expires_in":3600}',
+        200,
+      );
+    });
+    final client = MockClient((request) async {
+      expect(request.method, 'POST');
+      expect(
+        request.url.toString(),
+        'https://aiplatform.eu.rep.googleapis.com/v1/projects/demo-project/locations/eu/interactions',
+      );
+      expect(request.headers['Authorization'], 'Bearer mock-token');
+      expect(request.headers['x-goog-api-key'], isNull);
+      final body = jsonDecode(request.body) as Map;
+      expect(body['model'], _model);
+      expect(body['store'], isFalse);
+      expect(body['stream'], isFalse);
+      expect(body['input'], [_userStep(_question['content']!)]);
+      return http.Response(
+        jsonEncode({
+          'id': 'vertex-interaction',
+          'status': 'completed',
+          'steps': [
+            {
+              'type': 'model_output',
+              'content': [
+                {'type': 'text', 'text': 'Hello from Vertex.'},
+              ],
+            },
+          ],
+        }),
+        200,
+      );
+    });
+    final chunks = await http.runWithClient(
+      () => sendGoogleInteractionsStream(
+        client,
+        config,
+        'gemini-alias',
+        const [_question],
+        stream: false,
+        extraHeaders: const {
+          'authorization': 'Bearer custom-token',
+          'X-Goog-Api-Key': 'custom-key',
+        },
+      ).toList(),
+      () => oauth,
+    );
+    expect(chunks.whereType<TextDelta>().single.text, 'Hello from Vertex.');
+    expect(chunks.whereType<Finish>().single.responseId, 'vertex-interaction');
   });
 
   test(

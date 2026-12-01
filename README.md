@@ -128,7 +128,7 @@ The [User Guide](https://kelivo.psycheas.top/guide) (Chinese) covers providers, 
 ### 🧠 Models and Providers
 
 - **Native protocols**: OpenAI Chat Completions and Responses API, Google Gemini and Vertex AI, and Anthropic Claude, plus any OpenAI-compatible endpoint, including self-hosted models.
-- **Gemini Interactions API**: Enable **Interactions API (/interactions)** in a non-Vertex Google provider's settings to use stateless chat with local conversation history. This setting does not enable Deep Research or background agents.
+- **Gemini Interactions API**: Enable **Interactions API (/interactions)** in a Google provider's settings to use stateless chat with local conversation history. Vertex AI requires a project ID and service account JSON, with the location set to `global`, `us`, or `eu`. Other locations continue to use GenerateContent, and Vertex Claude continues to use RawPredict. This setting does not enable Deep Research or background agents.
 - **Built-in presets** for OpenAI, Gemini, Claude, DeepSeek, OpenRouter, SiliconFlow, Alibaba Cloud, Zhipu AI, xAI, ByteDance and more.
 - **Account sign-in**: use a ChatGPT (Codex), Grok or Kimi Code account directly. Kelivo syncs the available models and shows your usage limits.
 - **Model capabilities**: set input and output modalities, tool use and reasoning per model. Choose a reasoning level from off to maximum, or set a custom token budget.

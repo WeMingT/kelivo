@@ -1337,6 +1337,7 @@
   "providerDetailPageApiPathLabel": "API Yolu",
   "providerDetailPageResponseApiTitle": "Response API (/responses)",
   "providerDetailPageInteractionsApiTitle": "Interactions API (/interactions)",
+  "providerDetailPageInteractionsVertexHelp": "Vertex AI için proje kimliğini ve hizmet hesabı JSON verilerini girin, ardından konumu global, us veya eu olarak ayarlayın.",
   "providerDetailPagePromptCacheKeyTitle": "Sohbet Önbellek Anahtarı Gönder",
   "providerDetailPagePromptCacheKeyHelp": "OpenAI uyumlu isteklere her sohbet için sabit bir prompt_cache_key ekler. Yalnızca sağlayıcınız destekliyorsa etkinleştirin. Özel Body değerleri önceliklidir; önbellek isabetleri garanti edilmez.",
   "providerDetailPageAihubmixAppCodeLabel": "APP-Code (%10 indirim)",

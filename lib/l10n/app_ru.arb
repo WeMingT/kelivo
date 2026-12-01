@@ -1337,6 +1337,7 @@
   "providerDetailPageApiPathLabel": "Путь API",
   "providerDetailPageResponseApiTitle": "Response API (/responses)",
   "providerDetailPageInteractionsApiTitle": "Interactions API (/interactions)",
+  "providerDetailPageInteractionsVertexHelp": "Для Vertex AI укажите ID проекта и JSON сервисного аккаунта, а в поле региона выберите global, us или eu.",
   "providerDetailPagePromptCacheKeyTitle": "Отправлять ключ кэша чата",
   "providerDetailPagePromptCacheKeyHelp": "Добавляет стабильный prompt_cache_key для каждого чата в запросы, совместимые с OpenAI. Включайте, только если ваш провайдер это поддерживает. Значения из пользовательского Body имеют приоритет; попадание в кэш не гарантируется.",
   "providerDetailPageAihubmixAppCodeLabel": "APP-Code (скидка 10%)",

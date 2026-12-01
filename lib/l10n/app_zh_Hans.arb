@@ -1613,6 +1613,7 @@
   "providerDetailPageApiPathLabel": "API 路径",
   "providerDetailPageResponseApiTitle": "Response API (/responses)",
   "providerDetailPageInteractionsApiTitle": "Interactions API (/interactions)",
+  "providerDetailPageInteractionsVertexHelp": "使用 Vertex AI 时，请填写项目 ID 和服务账号 JSON，并将位置设为 global、us 或 eu。",
   "providerDetailPagePromptCacheKeyTitle": "发送会话缓存键",
   "providerDetailPagePromptCacheKeyHelp": "为 OpenAI 兼容请求附加稳定的会话级 prompt_cache_key。仅在供应商支持时开启，自定义 Body 优先，不保证缓存命中。",
   "providerDetailPageAihubmixAppCodeLabel": "应用 Code（享 10% 优惠）",

@@ -12,6 +12,7 @@ import '../../network/provider_http_exception.dart';
 import '../builtin_tools.dart';
 import '../chat_api_helpers.dart';
 import '../generation/tool_loop_runner.dart';
+import '../google_service_account_auth.dart';
 import '../native_input_attachments.dart';
 import '../reasoning/reasoning_dialects.dart';
 import '../request_history_context.dart';
@@ -116,7 +117,8 @@ Stream<StreamChunk> sendGoogleInteractionsStream(
     sendRound: () async* {
       decoder = InteractionsDecoder(scope, 'interactions-${++round}');
       calls = [];
-      final key = apiKeyForRequest(config, modelId);
+      final isVertex = config.vertexAI == true;
+      final key = isVertex ? '' : apiKeyForRequest(config, modelId);
       final headers = customHeaders(
         config,
         modelId,
@@ -128,6 +130,16 @@ Stream<StreamChunk> sendGoogleInteractionsStream(
         },
         assistantHeaders: extraHeaders,
       );
+      if (isVertex) {
+        final token = await GoogleServiceAccountAuth.getAccessTokenFromJson(
+          config.serviceAccountJson!.trim(),
+        );
+        headers.removeWhere((name, _) {
+          final lower = name.toLowerCase();
+          return lower == 'authorization' || lower == 'x-goog-api-key';
+        });
+        headers['Authorization'] = 'Bearer $token';
+      }
       final body = <String, dynamic>{
         'model': model,
         if (system.isNotEmpty && !outputsImage) 'system_instruction': system,
@@ -149,6 +161,7 @@ Stream<StreamChunk> sendGoogleInteractionsStream(
         ..remove('agent')
         ..addAll({'input': input, 'stream': stream, 'store': false});
       final request = http.Request('POST', url)
+        ..followRedirects = !isVertex
         ..headers.addAll(headers)
         ..body = await RequestImageContext.encodeBody(body);
       final response = await client.send(request);

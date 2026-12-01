@@ -4376,6 +4376,10 @@ class AppLocalizationsKo extends AppLocalizations {
       'Interactions API (/interactions)';
 
   @override
+  String get providerDetailPageInteractionsVertexHelp =>
+      'Vertex AI를 사용할 때는 프로젝트 ID와 서비스 계정 JSON을 입력하고 위치를 global, us 또는 eu로 설정하세요.';
+
+  @override
   String get providerDetailPagePromptCacheKeyTitle => '대화 캐시 키 전송';
 
   @override

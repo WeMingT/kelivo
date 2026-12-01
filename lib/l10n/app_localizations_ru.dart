@@ -4538,6 +4538,10 @@ class AppLocalizationsRu extends AppLocalizations {
       'Interactions API (/interactions)';
 
   @override
+  String get providerDetailPageInteractionsVertexHelp =>
+      'Для Vertex AI укажите ID проекта и JSON сервисного аккаунта, а в поле региона выберите global, us или eu.';
+
+  @override
   String get providerDetailPagePromptCacheKeyTitle =>
       'Отправлять ключ кэша чата';
 

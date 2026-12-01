@@ -23,6 +23,7 @@ Future<SettingsProvider> mount(
   bool adding = false,
   ProviderKind kind = ProviderKind.openai,
   bool responses = false,
+  String? vertexLocation,
   ValueNotifier<String>? selectedProvider,
 }) async {
   tester.view.physicalSize = desktop
@@ -44,6 +45,10 @@ Future<SettingsProvider> mount(
       baseUrl: 'https://saved.example.com',
       providerType: kind,
       useResponseApi: responses,
+      vertexAI: vertexLocation != null,
+      location: vertexLocation,
+      projectId: vertexLocation == null ? null : 'test-project',
+      serviceAccountJson: vertexLocation == null ? null : '{}',
       chatPath: '/chat/completions',
       models: ['test-model'],
     ),
@@ -238,28 +243,52 @@ void main() {
   }
 
   for (final desktop in [false, true]) {
-    formTest('Google Interactions switch is saved with desktop=$desktop', (
-      tester,
-    ) async {
-      final settings = await mount(tester, desktop, kind: ProviderKind.google);
-      if (desktop) {
-        await tester.tap(
-          find.byKey(const ValueKey('desktop-provider-settings-Relay')),
-        );
-        await tester.pumpAndSettle();
-      }
-      const label = 'Interactions API (/interactions)';
-      final toggle = find.byWidgetPredicate(
-        (widget) => widget is IosSwitch && widget.semanticLabel == label,
+    for (final location in [null, 'global', 'us-central1']) {
+      formTest(
+        'Google Interactions switch: desktop=$desktop, location=$location',
+        (tester) async {
+          final settings = await mount(
+            tester,
+            desktop,
+            kind: ProviderKind.google,
+            vertexLocation: location,
+          );
+          if (desktop) {
+            await tester.tap(
+              find.byKey(const ValueKey('desktop-provider-settings-Relay')),
+            );
+            await tester.pumpAndSettle();
+          }
+          const label = 'Interactions API (/interactions)';
+          final toggle = find.byWidgetPredicate(
+            (widget) => widget is IosSwitch && widget.semanticLabel == label,
+          );
+          expect(tester.widget<IosSwitch>(toggle).value, isFalse);
+          final supported = location != 'us-central1';
+          expect(tester.widget<IosSwitch>(toggle).onChanged != null, supported);
+          if (!supported) {
+            expect(
+              find.byTooltip(
+                'For Vertex AI, provide a project ID and service account JSON, and set Location to global, us, or eu.',
+              ),
+              findsOneWidget,
+            );
+          }
+          await Scrollable.ensureVisible(
+            tester.element(toggle),
+            alignment: 0.5,
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(toggle);
+          await tester.pumpAndSettle();
+          expect(
+            settings.getProviderConfig('Relay').usesGoogleInteractions,
+            supported,
+          );
+          expect(tester.widget<IosSwitch>(toggle).value, supported);
+        },
       );
-      expect(tester.widget<IosSwitch>(toggle).value, isFalse);
-      await Scrollable.ensureVisible(tester.element(toggle), alignment: 0.5);
-      await tester.pumpAndSettle();
-      await tester.tap(toggle);
-      await tester.pumpAndSettle();
-      expect(settings.getProviderConfig('Relay').useInteractionsApi, isTrue);
-      expect(tester.widget<IosSwitch>(toggle).value, isTrue);
-    });
+    }
   }
 
   for (final adding in [false, true]) {

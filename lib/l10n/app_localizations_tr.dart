@@ -4513,6 +4513,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Interactions API (/interactions)';
 
   @override
+  String get providerDetailPageInteractionsVertexHelp =>
+      'Vertex AI için proje kimliğini ve hizmet hesabı JSON verilerini girin, ardından konumu global, us veya eu olarak ayarlayın.';
+
+  @override
   String get providerDetailPagePromptCacheKeyTitle =>
       'Sohbet Önbellek Anahtarı Gönder';
 

@@ -2162,6 +2162,10 @@
   "@providerDetailPageInteractionsApiTitle": {
     "description": "Label of the switch in the Google provider settings that changes the chat protocol to Google's Interactions API. Keep the official API name and endpoint path."
   },
+  "providerDetailPageInteractionsVertexHelp": "For Vertex AI, provide a project ID and service account JSON, and set Location to global, us, or eu.",
+  "@providerDetailPageInteractionsVertexHelp": {
+    "description": "Help next to the Interactions API switch in Google provider settings when Vertex AI is on. Lists the required Vertex credentials and location values. Keep global, us, and eu lowercase and untranslated."
+  },
   "providerDetailPagePromptCacheKeyTitle": "Send Conversation Cache Key",
   "providerDetailPagePromptCacheKeyHelp": "Adds a stable prompt_cache_key for each conversation to OpenAI-compatible requests. Enable only if your provider supports it. Custom Body values take precedence; cache hits are not guaranteed.",
   "providerDetailPageAihubmixAppCodeLabel": "APP-Code (10% off)",

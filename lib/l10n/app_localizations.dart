@@ -8143,6 +8143,12 @@ abstract class AppLocalizations {
   /// **'Interactions API (/interactions)'**
   String get providerDetailPageInteractionsApiTitle;
 
+  /// Help next to the Interactions API switch in Google provider settings when Vertex AI is on. Lists the required Vertex credentials and location values. Keep global, us, and eu lowercase and untranslated.
+  ///
+  /// In en, this message translates to:
+  /// **'For Vertex AI, provide a project ID and service account JSON, and set Location to global, us, or eu.'**
+  String get providerDetailPageInteractionsVertexHelp;
+
   /// Row label and switch semantic label for sending a stable per-conversation prompt_cache_key to OpenAI-compatible providers.
   ///
   /// In en, this message translates to:
