@@ -33,8 +33,11 @@ jobs:
       - name: Build Windows x64 release
         env:
           PUB_CACHE: ${{ runner.temp }}/kelivo-pub-cache
+          CARGO_HOME: ${{ runner.temp }}/kelivo-cargo
           _LINK_: '/PDBALTPATH:%_PDB%'
-        run: flutter build windows --release --no-pub
+        run: |
+          Set-Content -LiteralPath cargokit_options.yaml -Value 'use_precompiled_binaries: false' -Encoding ASCII
+          flutter build windows --release --no-pub
 
       - name: Verify portable bundle and scan for runner identity
         shell: python
@@ -47,26 +50,40 @@ jobs:
               if not (bundle / name).is_file():
                   raise SystemExit(f'Missing portable bundle file: {name}')
 
-          identity = {os.environ[name].lower() for name in ('USERPROFILE', 'USERNAME', 'COMPUTERNAME')}
-          if '' in identity:
+          identity = {name: os.environ[name].lower() for name in ('USERPROFILE', 'USERNAME', 'COMPUTERNAME')}
+          if not all(identity.values()):
               raise SystemExit('Missing runner identity for bundle scan')
           needles = {
-              variant.encode(encoding)
-              for value in identity
-              for variant in (value, value.replace('\\', '/'))
-              for encoding in ('utf-8', 'utf-16-le')
+              name: {
+                  variant.encode(encoding)
+                  for variant in (value, value.replace('\\', '/'))
+                  for encoding in ('utf-8', 'utf-16-le')
+              }
+              for name, value in identity.items()
           }
 
+          def matching_fields(payload):
+              return [name for name, variants in needles.items() if any(variant in payload for variant in variants)]
+
+          found = False
           for entry in bundle.rglob('*'):
               if not entry.is_file():
                   continue
               if entry.suffix.lower() in {'.pdb', '.ilk'}:
                   entry.unlink()
                   continue
-              relative = entry.relative_to(bundle)
-              payloads = (str(relative).lower().encode('utf-8'), entry.read_bytes().lower())
-              if any(needle in payload for needle in needles for payload in payloads):
-                  raise SystemExit('Runner identity found in the portable bundle')
+              relative = entry.relative_to(bundle).as_posix()
+              path_fields = matching_fields(relative.lower().encode('utf-8'))
+              content_fields = matching_fields(entry.read_bytes().lower())
+              if path_fields:
+                  print(f'Bundle path withheld: runner identity in filename ({", ".join(path_fields)})', flush=True)
+              if content_fields:
+                  label = '<redacted filename>' if path_fields else relative
+                  print(f'Bundle file {label!a}: runner identity in contents ({", ".join(content_fields)})', flush=True)
+              found |= bool(path_fields or content_fields)
+
+          if found:
+              raise SystemExit('Runner identity found in the portable bundle')
 
       - name: Upload portable ZIP
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
