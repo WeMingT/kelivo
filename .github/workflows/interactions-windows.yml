@@ -1,0 +1,77 @@
+name: Kelivo Interactions Windows x64
+
+on:
+  push:
+    branches: [test/interactions-windows]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    if: github.repository == 'WeMingT/kelivo'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      BUNDLE_DIR: build/windows/x64/runner/Release
+
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+
+      - uses: subosito/flutter-action@fd55f4c5af5b953cc57a2be44cb082c8f6635e8e
+        with:
+          flutter-version: '3.47.6'
+          channel: stable
+
+      - name: Install locked dependencies
+        env:
+          PUB_CACHE: ${{ runner.temp }}/kelivo-pub-cache
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build Windows x64 release
+        env:
+          PUB_CACHE: ${{ runner.temp }}/kelivo-pub-cache
+          _LINK_: '/PDBALTPATH:%_PDB%'
+        run: flutter build windows --release --no-pub
+
+      - name: Verify portable bundle and scan for runner identity
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+
+          bundle = Path(os.environ['BUNDLE_DIR'])
+          for name in ('kelivo.exe', 'flutter_windows.dll', 'data/app.so', 'data/icudtl.dat'):
+              if not (bundle / name).is_file():
+                  raise SystemExit(f'Missing portable bundle file: {name}')
+
+          identity = {os.environ[name].lower() for name in ('USERPROFILE', 'USERNAME', 'COMPUTERNAME')}
+          if '' in identity:
+              raise SystemExit('Missing runner identity for bundle scan')
+          needles = {
+              variant.encode(encoding)
+              for value in identity
+              for variant in (value, value.replace('\\', '/'))
+              for encoding in ('utf-8', 'utf-16-le')
+          }
+
+          for entry in bundle.rglob('*'):
+              if not entry.is_file():
+                  continue
+              if entry.suffix.lower() in {'.pdb', '.ilk'}:
+                  entry.unlink()
+                  continue
+              relative = entry.relative_to(bundle)
+              payloads = (str(relative).lower().encode('utf-8'), entry.read_bytes().lower())
+              if any(needle in payload for needle in needles for payload in payloads):
+                  raise SystemExit('Runner identity found in the portable bundle')
+
+      - name: Upload portable ZIP
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Kelivo-Interactions-Windows-x64
+          path: ${{ env.BUNDLE_DIR }}/
+          if-no-files-found: error
+          retention-days: 7
