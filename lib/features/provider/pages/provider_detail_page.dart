@@ -80,6 +80,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
   final _saJsonCtrl = TextEditingController();
   bool _enabled = true;
   bool _useResp = false; // openai
+  bool _useInteractions = false;
   bool _promptCacheKeyEnabled = false; // openai
   bool _vertexAI = false; // google
   bool _showApiKey = false; // toggle visibility
@@ -120,6 +121,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
     );
     _pathCtrl.text = _cfg.chatPath ?? '/chat/completions';
     _useResp = _cfg.useResponseApi ?? false;
+    _useInteractions = _cfg.useInteractionsApi;
     _promptCacheKeyEnabled = _cfg.promptCacheKeyEnabled;
     _vertexAI = _cfg.vertexAI ?? false;
     _locationCtrl.text = _cfg.location ?? '';
@@ -856,6 +858,19 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
                   },
                 ),
               ),
+            if (_kind == ProviderKind.google && !_vertexAI)
+              _iosRow(
+                context,
+                label: l10n.providerDetailPageInteractionsApiTitle,
+                trailing: IosSwitch(
+                  value: _useInteractions,
+                  semanticLabel: l10n.providerDetailPageInteractionsApiTitle,
+                  onChanged: (value) {
+                    setState(() => _useInteractions = value);
+                    _save();
+                  },
+                ),
+              ),
             if (_isAihubmix)
               _iosRowWithHelp(
                 context,
@@ -950,6 +965,7 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
             config: _cfg.copyWith(
               providerType: _kind,
               useResponseApi: _useResp,
+              useInteractionsApi: _useInteractions,
               chatPath: _pathCtrl.text,
               vertexAI: _vertexAI,
               location: _locationCtrl.text,
@@ -1867,6 +1883,9 @@ class _ProviderDetailPageState extends State<ProviderDetailPage> {
       useResponseApi: _kind == ProviderKind.openai
           ? _useResp
           : old.useResponseApi,
+      useInteractionsApi: _kind == ProviderKind.google
+          ? _useInteractions
+          : old.useInteractionsApi,
       promptCacheKeyEnabled: _kind == ProviderKind.openai
           ? _promptCacheKeyEnabled
           : old.promptCacheKeyEnabled,

@@ -62,7 +62,12 @@ NormalizeResult normalizeBaseUrl(
   // Keep query/fragment and user-entered path spelling intact.
   var path = uri.path;
   String? movedPath;
-  for (final endpoint in ['/chat/completions', '/responses', '/messages']) {
+  for (final endpoint in [
+    '/chat/completions',
+    '/responses',
+    '/messages',
+    if (kind == ProviderKind.google) '/interactions',
+  ]) {
     if (path.endsWith(endpoint)) {
       movedPath = endpoint;
       path = path.substring(0, path.length - endpoint.length);
@@ -113,6 +118,11 @@ String resolveRequestUrl(
     case ProviderKind.claude:
       return '$base/messages';
     case ProviderKind.google:
+      if (c.usesGoogleInteractions) {
+        final uri = Uri.parse(c.baseUrl);
+        final path = uri.path.replaceFirst(RegExp(r'/+$'), '');
+        return uri.replace(path: '$path/interactions').toString();
+      }
       final model = modelId == null ? '{模型}' : googleRequestModelId(c, modelId);
       if (c.vertexAI == true && model.toLowerCase().startsWith('claude-')) {
         final location = (c.location ?? 'us-central1').trim();

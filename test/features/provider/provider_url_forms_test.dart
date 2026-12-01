@@ -237,6 +237,31 @@ void main() {
     });
   }
 
+  for (final desktop in [false, true]) {
+    formTest('Google Interactions switch is saved with desktop=$desktop', (
+      tester,
+    ) async {
+      final settings = await mount(tester, desktop, kind: ProviderKind.google);
+      if (desktop) {
+        await tester.tap(
+          find.byKey(const ValueKey('desktop-provider-settings-Relay')),
+        );
+        await tester.pumpAndSettle();
+      }
+      const label = 'Interactions API (/interactions)';
+      final toggle = find.byWidgetPredicate(
+        (widget) => widget is IosSwitch && widget.semanticLabel == label,
+      );
+      expect(tester.widget<IosSwitch>(toggle).value, isFalse);
+      await Scrollable.ensureVisible(tester.element(toggle), alignment: 0.5);
+      await tester.pumpAndSettle();
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(settings.getProviderConfig('Relay').useInteractionsApi, isTrue);
+      expect(tester.widget<IosSwitch>(toggle).value, isTrue);
+    });
+  }
+
   for (final adding in [false, true]) {
     formTest(
       'mobile Google Vertex toggle refreshes input configuration with adding=$adding',

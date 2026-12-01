@@ -172,6 +172,7 @@ Stream<StreamChunk> runProviderToolRounds({
   bool executeAfterRound = true,
   StreamRoundRunner? retryRound,
   TokenUsage? Function()? usageOf,
+  List<dynamic>? Function()? reasoningDetailsOf,
 }) async* {
   while (true) {
     yield* _withRequestUsage(
@@ -191,7 +192,9 @@ Stream<StreamChunk> runProviderToolRounds({
     if (execute != null && emitCalls) {
       yield* emitToolCalls(calls, usage: usage, totalTokens: totalTokens);
     }
-    if (calls.isNotEmpty) yield const AssistantRoundEnd();
+    if (calls.isNotEmpty) {
+      yield AssistantRoundEnd(reasoningDetails: reasoningDetailsOf?.call());
+    }
     if (execute != null) {
       yield* _executeWithResults(
         calls,

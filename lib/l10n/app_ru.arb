@@ -1336,6 +1336,7 @@
   "providerDetailPageShowTooltip": "Показать",
   "providerDetailPageApiPathLabel": "Путь API",
   "providerDetailPageResponseApiTitle": "Response API (/responses)",
+  "providerDetailPageInteractionsApiTitle": "Interactions API (/interactions)",
   "providerDetailPagePromptCacheKeyTitle": "Отправлять ключ кэша чата",
   "providerDetailPagePromptCacheKeyHelp": "Добавляет стабильный prompt_cache_key для каждого чата в запросы, совместимые с OpenAI. Включайте, только если ваш провайдер это поддерживает. Значения из пользовательского Body имеют приоритет; попадание в кэш не гарантируется.",
   "providerDetailPageAihubmixAppCodeLabel": "APP-Code (скидка 10%)",

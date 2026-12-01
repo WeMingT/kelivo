@@ -4534,6 +4534,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get providerDetailPageResponseApiTitle => 'Response API (/responses)';
 
   @override
+  String get providerDetailPageInteractionsApiTitle =>
+      'Interactions API (/interactions)';
+
+  @override
   String get providerDetailPagePromptCacheKeyTitle =>
       'Отправлять ключ кэша чата';
 

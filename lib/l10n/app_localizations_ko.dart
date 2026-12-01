@@ -4372,6 +4372,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get providerDetailPageResponseApiTitle => 'Response API (/responses)';
 
   @override
+  String get providerDetailPageInteractionsApiTitle =>
+      'Interactions API (/interactions)';
+
+  @override
   String get providerDetailPagePromptCacheKeyTitle => '대화 캐시 키 전송';
 
   @override

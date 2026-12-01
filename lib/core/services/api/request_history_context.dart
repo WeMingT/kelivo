@@ -8,7 +8,13 @@ import '../../models/token_usage.dart';
 const historySourceKey = '_kelivo_history_source';
 const toolSourceKey = '_kelivo_tool_source';
 
-enum HistoryWireFormat { chatCompletions, responses, claude, google }
+enum HistoryWireFormat {
+  chatCompletions,
+  responses,
+  claude,
+  google,
+  interactions,
+}
 
 /// A generation-local source map for replacing the initial history. Native
 /// protocol blocks appended by the running tool loop always remain untouched.
@@ -103,7 +109,7 @@ class RequestHistoryContext {
   }
 
   String get _listKey => switch (format!) {
-    HistoryWireFormat.responses => 'input',
+    HistoryWireFormat.responses || HistoryWireFormat.interactions => 'input',
     HistoryWireFormat.google => 'contents',
     _ => 'messages',
   };
@@ -116,6 +122,12 @@ class RequestHistoryContext {
         'role': role == 'assistant' ? 'model' : 'user',
         'parts': [
           {'text': text},
+        ],
+      },
+      HistoryWireFormat.interactions => {
+        'type': role == 'assistant' ? 'model_output' : 'user_input',
+        'content': [
+          {'type': 'text', 'text': text},
         ],
       },
       HistoryWireFormat.responses => {
@@ -151,7 +163,8 @@ class RequestHistoryContext {
     for (final item in original) {
       final source = item[historySourceKey];
       if (source is String) {
-        if (item['role'] == 'user' && !source.startsWith('context-summary:')) {
+        if ((item['role'] == 'user' || item['type'] == 'user_input') &&
+            !source.startsWith('context-summary:')) {
           originalUsers[carriedSourceId(source)] = item;
         }
         groups
@@ -298,6 +311,12 @@ class RequestHistoryContext {
             {'text': system.join('\n\n')},
           ],
         };
+      case HistoryWireFormat.interactions:
+        if (system.isNotEmpty && body['response_format'] is! List) {
+          projected['system_instruction'] = system.join('\n\n');
+        } else {
+          projected.remove('system_instruction');
+        }
       case HistoryWireFormat.chatCompletions:
         break;
     }
@@ -389,7 +408,10 @@ class RequestHistoryContext {
         if (item['role'] == 'tool' && item['tool_call_id'] is String) {
           ids.add(item['tool_call_id'] as String);
         }
-        if (item['type'] == 'function_call_output' &&
+        if (const {
+              'function_call_output',
+              'function_result',
+            }.contains(item['type']) &&
             item['call_id'] is String) {
           ids.add(item['call_id'] as String);
         }
@@ -433,9 +455,14 @@ class RequestHistoryContext {
               if (message[nativeCompactionWireKey] == true) return message;
               final id = message['tool_call_id'] ?? message['call_id'];
               if ((message['role'] == 'tool' ||
-                      message['type'] == 'function_call_output') &&
+                      message['type'] == 'function_call_output' ||
+                      message['type'] == 'function_result') &&
                   replacements[id] != null) {
-                final field = message['role'] == 'tool' ? 'content' : 'output';
+                final field = switch (message['type']) {
+                  'function_call_output' => 'output',
+                  'function_result' => 'result',
+                  _ => 'content',
+                };
                 message[field] = replaceContent(
                   message[field],
                   replacements[id]!,

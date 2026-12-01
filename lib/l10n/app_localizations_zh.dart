@@ -4298,6 +4298,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get providerDetailPageResponseApiTitle => 'Response API (/responses)';
 
   @override
+  String get providerDetailPageInteractionsApiTitle =>
+      'Interactions API (/interactions)';
+
+  @override
   String get providerDetailPagePromptCacheKeyTitle => '发送会话缓存键';
 
   @override
@@ -22955,6 +22959,10 @@ class AppLocalizationsZhHans extends AppLocalizationsZh {
 
   @override
   String get providerDetailPageResponseApiTitle => 'Response API (/responses)';
+
+  @override
+  String get providerDetailPageInteractionsApiTitle =>
+      'Interactions API (/interactions)';
 
   @override
   String get providerDetailPagePromptCacheKeyTitle => '发送会话缓存键';
@@ -41624,6 +41632,10 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get providerDetailPageResponseApiTitle => 'Response API (/responses)';
+
+  @override
+  String get providerDetailPageInteractionsApiTitle =>
+      'Interactions API (/interactions)';
 
   @override
   String get providerDetailPagePromptCacheKeyTitle => '傳送對話快取鍵';

@@ -4509,6 +4509,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get providerDetailPageResponseApiTitle => 'Response API (/responses)';
 
   @override
+  String get providerDetailPageInteractionsApiTitle =>
+      'Interactions API (/interactions)';
+
+  @override
   String get providerDetailPagePromptCacheKeyTitle =>
       'Sohbet Önbellek Anahtarı Gönder';
 

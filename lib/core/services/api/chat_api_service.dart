@@ -40,6 +40,9 @@ import 'chat_api_helpers.dart';
 import 'provider_request_headers.dart';
 import 'providers/claude_official.dart';
 import 'providers/google_gemini.dart';
+import 'providers/google/interactions_decoder.dart'
+    show interactionsMetadataKey;
+import 'providers/google_interactions.dart';
 import 'providers/google_vertex.dart';
 import 'providers/openai_chat_completions.dart';
 import 'providers/openai_responses.dart';
@@ -464,6 +467,8 @@ class ChatApiService {
         historyContext == null
             ? messages
             : RequestHistoryContext.identify(messages),
+        keepInteractionsDetails:
+            kind == ProviderKind.google && config.usesGoogleInteractions,
       );
       final spec = _stripSpecForRequest(
         spec: ModelSpecResolver.instance.spec(config, modelId),
@@ -859,6 +864,26 @@ class ChatApiService {
             skipImageParsing: skipImageParsing,
             retryRound: retryRound,
           );
+        } else if (config.usesGoogleInteractions) {
+          yield* sendGoogleInteractionsStream(
+            client,
+            config,
+            modelId,
+            messages,
+            userImagePaths: userImagePaths,
+            reasoning: reasoning,
+            temperature: temperature,
+            topP: topP,
+            maxTokens: maxTokens,
+            tools: tools,
+            onToolCall: onToolCall,
+            extraHeaders: extraHeaders,
+            extraBody: extraBody,
+            stream: stream,
+            builtInSearchOnly: builtInSearchOnly,
+            skipImageParsing: skipImageParsing,
+            retryRound: retryRound,
+          );
         } else {
           yield* sendGoogleGeminiStream(
             client,
@@ -982,23 +1007,41 @@ class ChatApiService {
   }
 
   static List<Map<String, dynamic>> _sanitizeMessages(
-    List<Map<String, dynamic>> messages,
-  ) {
+    List<Map<String, dynamic>> messages, {
+    required bool keepInteractionsDetails,
+  }) {
     List<Map<String, dynamic>>? out;
     for (int i = 0; i < messages.length; i++) {
       final m = messages[i];
       final content = m['content'];
-      if (content is String) {
-        final cleaned = UnicodeSanitizer.sanitize(content);
-        if (cleaned != content) {
-          out ??= <Map<String, dynamic>>[
-            for (int j = 0; j < i; j++) Map<String, dynamic>.from(messages[j]),
-          ];
-          final copy = Map<String, dynamic>.from(m);
-          copy['content'] = cleaned;
-          out.add(copy);
-          continue;
+      final cleaned = content is String
+          ? UnicodeSanitizer.sanitize(content)
+          : content;
+      final details = m['reasoning_details'];
+      bool isInteractionsDetail(Object? value) =>
+          value is Map && value['type'] == interactionsMetadataKey;
+      final stripDetails =
+          !keepInteractionsDetails &&
+          details is List &&
+          details.any(isInteractionsDetail);
+      if (cleaned != content || stripDetails) {
+        out ??= <Map<String, dynamic>>[
+          for (int j = 0; j < i; j++) Map<String, dynamic>.from(messages[j]),
+        ];
+        final copy = Map<String, dynamic>.from(m);
+        if (cleaned != content) copy['content'] = cleaned;
+        if (stripDetails) {
+          final remaining = details
+              .where((value) => !isInteractionsDetail(value))
+              .toList();
+          if (remaining.isEmpty) {
+            copy.remove('reasoning_details');
+          } else {
+            copy['reasoning_details'] = remaining;
+          }
         }
+        out.add(copy);
+        continue;
       }
       if (out != null) out.add(Map<String, dynamic>.from(m));
     }

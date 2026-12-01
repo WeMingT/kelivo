@@ -1362,6 +1362,12 @@ class RequestImageContext {
         return 'data:${source['media_type']};base64,$data';
       }
     }
+    if (part['type'] == 'image' && source == null) {
+      if (part['uri'] case final String uri) return uri;
+      if (part['data'] case final String data) {
+        return 'data:${part['mime_type']};base64,$data';
+      }
+    }
     final data =
         part['inlineData'] ??
         part['inline_data'] ??
@@ -1441,7 +1447,11 @@ class RequestImageContext {
                     return part;
                   }
 
-                  for (final field in ['content', 'parts']) {
+                  for (final field in [
+                    'content',
+                    'parts',
+                    if (message['type'] == 'function_result') 'result',
+                  ]) {
                     _mapContent(message[field], observe);
                   }
                   if (message['type'] == 'function_call_output' ||
@@ -1451,7 +1461,11 @@ class RequestImageContext {
                 }
                 return message;
               }
-              for (final field in ['content', 'parts']) {
+              for (final field in [
+                'content',
+                'parts',
+                if (message['type'] == 'function_result') 'result',
+              ]) {
                 if (message.containsKey(field)) {
                   message[field] = _mapContent(message[field], image);
                 }
@@ -1497,6 +1511,12 @@ class RequestImageContext {
       part['image_url'] = {...(part['image_url'] as Map), 'url': url};
     } else if (part['type'] == 'input_image') {
       part['image_url'] = url;
+    } else if (part['type'] == 'image' && !part.containsKey('source')) {
+      return {
+        'type': 'image',
+        'mime_type': mime,
+        if (isRemoteHttpUrl(url)) 'uri': url else 'data': data,
+      };
     } else if (part['type'] == 'image') {
       part['source'] = isRemoteHttpUrl(url)
           ? {'type': 'url', 'url': url}

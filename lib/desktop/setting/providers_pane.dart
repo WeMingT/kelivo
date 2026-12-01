@@ -3238,6 +3238,33 @@ class _DesktopProviderDetailPaneState extends State<DesktopProviderDetailPane> {
                                   }(),
                                 ),
                               const SizedBox(height: 4),
+                              if (kindNow == ProviderKind.google &&
+                                  !vertexNow) ...[
+                                row(
+                                  l10n.providerDetailPageInteractionsApiTitle,
+                                  Align(
+                                    alignment: Alignment.centerRight,
+                                    child: IosSwitch(
+                                      value: cfgNow.useInteractionsApi,
+                                      semanticLabel: l10n
+                                          .providerDetailPageInteractionsApiTitle,
+                                      onChanged: (value) async {
+                                        final old = spWatch.getProviderConfig(
+                                          widget.providerKey,
+                                          defaultName: widget.displayName,
+                                        );
+                                        await spWatch.setProviderConfig(
+                                          widget.providerKey,
+                                          old.copyWith(
+                                            useInteractionsApi: value,
+                                          ),
+                                        );
+                                      },
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                              ],
                               if (!cfgNow.isFal &&
                                   kindNow == ProviderKind.openai) ...[
                                 row(

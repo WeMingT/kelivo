@@ -15,6 +15,7 @@ import '../services/model_override_payload_parser.dart';
 import '../services/custom_request_merger.dart';
 import '../services/api/embedding/embedding_api_service.dart';
 import '../services/api/google_service_account_auth.dart';
+import '../services/api/providers/google_interactions.dart';
 import '../models/model_spec.dart';
 import '../services/media/openrouter_media_catalog.dart';
 import '../services/media/fal_model_discovery.dart';
@@ -586,6 +587,12 @@ class ProviderManager {
         }
         return;
       } else if (kind == ProviderKind.google) {
+        if (cfg.usesGoogleInteractions) {
+          await sendGoogleInteractionsStream(client, cfg, modelId, const [
+            {'role': 'user', 'content': 'hello'},
+          ], stream: useStream).drain<void>();
+          return;
+        }
         // Generative Language API (default) or Vertex AI when vertexAI == true
         final ov = _modelOverride(cfg, modelId);
         // Resolve upstream/api model id for this logical key when present.

@@ -7497,6 +7497,8 @@ class ProviderConfig {
   providerType; // Explicit provider type to avoid misclassification
   final String? chatPath; // openai only
   final bool? useResponseApi; // openai only
+  final bool useInteractionsApi;
+  bool get usesGoogleInteractions => useInteractionsApi && vertexAI != true;
   final bool promptCacheKeyEnabled; // openai only
   // Statistics: what this provider bills against the model's list price, and
   // what one unit of its credit cost, in the currency it was paid in.
@@ -7636,6 +7638,7 @@ class ProviderConfig {
     this.providerType,
     this.chatPath,
     this.useResponseApi,
+    this.useInteractionsApi = false,
     this.promptCacheKeyEnabled = false,
     this.priceRate = 1,
     this.topUpRate,
@@ -7702,6 +7705,7 @@ class ProviderConfig {
     ProviderKind? providerType,
     String? chatPath,
     bool? useResponseApi,
+    bool? useInteractionsApi,
     bool? promptCacheKeyEnabled,
     double? priceRate,
     Object? topUpRate = _sentinel,
@@ -7757,6 +7761,7 @@ class ProviderConfig {
     providerType: providerType ?? this.providerType,
     chatPath: chatPath ?? this.chatPath,
     useResponseApi: useResponseApi ?? this.useResponseApi,
+    useInteractionsApi: useInteractionsApi ?? this.useInteractionsApi,
     promptCacheKeyEnabled: promptCacheKeyEnabled ?? this.promptCacheKeyEnabled,
     priceRate: priceRate ?? this.priceRate,
     topUpRate: identical(topUpRate, _sentinel)
@@ -7828,6 +7833,7 @@ class ProviderConfig {
     'providerType': providerType?.name,
     'chatPath': chatPath,
     'useResponseApi': useResponseApi,
+    if (useInteractionsApi) 'useInteractionsApi': true,
     'promptCacheKeyEnabled': promptCacheKeyEnabled,
     if (priceRate != 1) 'priceRate': priceRate,
     if (topUpRate != null) 'topUpRate': topUpRate,
@@ -7898,6 +7904,7 @@ class ProviderConfig {
         : null,
     chatPath: json['chatPath'] as String?,
     useResponseApi: json['useResponseApi'] as bool?,
+    useInteractionsApi: json['useInteractionsApi'] == true,
     promptCacheKeyEnabled: json['promptCacheKeyEnabled'] as bool? ?? false,
     priceRate: (json['priceRate'] as num?)?.toDouble() ?? 1,
     topUpRate: (json['topUpRate'] as num?)?.toDouble(),

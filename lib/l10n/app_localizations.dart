@@ -8137,6 +8137,12 @@ abstract class AppLocalizations {
   /// **'Response API (/responses)'**
   String get providerDetailPageResponseApiTitle;
 
+  /// Label of the switch in the Google provider settings that changes the chat protocol to Google's Interactions API. Keep the official API name and endpoint path.
+  ///
+  /// In en, this message translates to:
+  /// **'Interactions API (/interactions)'**
+  String get providerDetailPageInteractionsApiTitle;
+
   /// Row label and switch semantic label for sending a stable per-conversation prompt_cache_key to OpenAI-compatible providers.
   ///
   /// In en, this message translates to:
