@@ -24,6 +24,7 @@ Future<SettingsProvider> mount(
   ProviderKind kind = ProviderKind.openai,
   bool responses = false,
   String? vertexLocation,
+  String? vertexProjectId = 'test-project',
   ValueNotifier<String>? selectedProvider,
 }) async {
   tester.view.physicalSize = desktop
@@ -47,7 +48,7 @@ Future<SettingsProvider> mount(
       useResponseApi: responses,
       vertexAI: vertexLocation != null,
       location: vertexLocation,
-      projectId: vertexLocation == null ? null : 'test-project',
+      projectId: vertexLocation == null ? null : vertexProjectId,
       serviceAccountJson: vertexLocation == null ? null : '{}',
       chatPath: '/chat/completions',
       models: ['test-model'],
@@ -290,6 +291,43 @@ void main() {
       );
     }
   }
+
+  formTest('desktop Vertex enables Interactions after pasting credentials', (
+    tester,
+  ) async {
+    final settings = await mount(
+      tester,
+      true,
+      kind: ProviderKind.google,
+      vertexLocation: 'global',
+      vertexProjectId: null,
+    );
+    final settingsButton = find.byKey(
+      const ValueKey('desktop-provider-settings-Relay'),
+    );
+    final toggle = find.byWidgetPredicate(
+      (widget) =>
+          widget is IosSwitch &&
+          widget.semanticLabel == 'Interactions API (/interactions)',
+    );
+
+    final credentials = find.byWidgetPredicate(
+      (widget) => widget is TextField && widget.minLines == 6,
+    );
+    await tester.ensureVisible(credentials);
+    await tester.enterText(credentials, '{"project_id":"project-from-json"}');
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(settingsButton);
+    await tester.tap(settingsButton);
+    await tester.pumpAndSettle();
+    await Scrollable.ensureVisible(tester.element(toggle), alignment: 0.5);
+    await tester.pumpAndSettle();
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<IosSwitch>(toggle).value, isTrue);
+    expect(settings.getProviderConfig('Relay').usesGoogleInteractions, isTrue);
+  });
 
   for (final adding in [false, true]) {
     formTest(

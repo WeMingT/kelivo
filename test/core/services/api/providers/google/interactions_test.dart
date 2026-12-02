@@ -91,7 +91,10 @@ void main() {
 
   test('Vertex Interactions uses official global and multi-region URLs', () {
     for (final location in ['global', 'us', 'eu']) {
-      final config = _vertex.copyWith(location: location);
+      final config = _vertex.copyWith(
+        location: location,
+        serviceAccountJson: '{"project_id":"credential-project"}',
+      );
       final host = location == 'global'
           ? 'aiplatform.googleapis.com'
           : 'aiplatform.$location.rep.googleapis.com';
@@ -107,6 +110,7 @@ void main() {
     for (final config in [
       _vertex.copyWith(location: 'us-central1'),
       _vertex.copyWith(projectId: ' '),
+      _vertex.copyWith(projectId: ' ', serviceAccountJson: '{'),
       _vertex.copyWith(serviceAccountJson: ' '),
       _vertex.copyWith(useInteractionsApi: false),
     ]) {
@@ -135,7 +139,9 @@ void main() {
     const tokenUrl = 'https://oauth2.googleapis.com/token';
     final config = _vertex.copyWith(
       location: 'eu',
+      projectId: ' ',
       serviceAccountJson: jsonEncode({
+        'project_id': 'demo-project',
         'client_email': 'vertex-interactions@example.test',
         'private_key': _testRsaPem(),
         'token_uri': tokenUrl,

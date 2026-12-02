@@ -134,7 +134,7 @@ String resolveRequestUrl(
             pathSegments: [
               'v1',
               'projects',
-              c.projectId!.trim(),
+              c.vertexProjectId,
               'locations',
               location,
               'interactions',

@@ -7501,10 +7501,28 @@ class ProviderConfig {
   bool get supportsGoogleInteractions =>
       vertexAI != true ||
       (const {'global', 'us', 'eu'}.contains(location?.trim().toLowerCase()) &&
-          projectId?.trim().isNotEmpty == true &&
+          vertexProjectId.isNotEmpty &&
           serviceAccountJson?.trim().isNotEmpty == true);
   bool get usesGoogleInteractions =>
       useInteractionsApi && supportsGoogleInteractions;
+
+  late final String vertexProjectId = _resolveVertexProjectId();
+
+  String _resolveVertexProjectId() {
+    final explicit = (projectId ?? '').trim();
+    if (explicit.isNotEmpty) return explicit;
+    final json = (serviceAccountJson ?? '').trim();
+    if (json.isEmpty) return '';
+    try {
+      if (jsonDecode(json) case {'project_id': final String project}) {
+        return project.trim();
+      }
+    } on FormatException {
+      return '';
+    }
+    return '';
+  }
+
   final bool promptCacheKeyEnabled; // openai only
   // Statistics: what this provider bills against the model's list price, and
   // what one unit of its credit cost, in the currency it was paid in.
